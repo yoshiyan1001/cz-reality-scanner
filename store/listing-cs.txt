@@ -1,0 +1,41 @@
+Najděte stejný byt levněji – nebo lepší v okolí – bez otevírání deseti záložek.
+
+Reality Scanner CZ pomáhá každému, kdo hledá byt v Česku, ať už k pronájmu, nebo ke koupi. Když si prohlížíte inzerát, v rohu stránky se zobrazí nejpodobnější byty z dalších českých realitních serverů – s cenou, plochou, fotkou a přímým odkazem.
+
+Rozšíření vytvořil pro komunitu japonský inženýr, absolvent Univerzity Karlovy, který sám zažil, jak nepřehledné umí být hledání bydlení v Praze.
+
+NOVINKY V TÉTO VERZI
+🇨🇿 Funguje v celé České republice, nejen v Praze: v Brně, Ostravě, Plzni, Olomouci, Liberci i v menších městech.
+🗣️ Nově v češtině, angličtině a ukrajinštině podle jazyka vašeho Chromu.
+
+CO ZÍSKÁTE
+💡 3 nejpodobnější byty hned: stejná dispozice (např. 2+kk), stejná lokalita, podobná plocha i cena. Další zobrazíte posunutím seznamu nebo tlačítkem pod ním.
+💰 Rozdíl v ceně na první pohled: modrá = levnější než prohlížený inzerát, červená = dražší.
+🔍 Stejný byt z více serverů zobrazený jen jednou: realitky často inzerují jeden byt na mnoha místech. Uvidíte, kde všude je – a pokud je někde bez provize, můžete ušetřit i nájem za celý měsíc.
+🏷️ Štítky „bez provize“ a „zařízený“ a měsíční poplatky, pokud je inzerát uvádí.
+⚙️ Vlastní filtry: rozpětí nájmu, rozpětí kupní ceny, jen zařízené byty.
+
+KDE FUNGUJE
+U inzerátů bytů na hlavních českých realitních serverech, mimo jiné na Sreality, Bezrealitky a Reality.iDNES.cz.
+- V Praze porovnává byty ve stejné čtvrti nebo městské části.
+- Ve větších městech porovnává byty v celém městě.
+- V menších městech a obcích porovnává byty v celém okrese.
+
+JAK NA TO
+1. Otevřete inzerát bytu k pronájmu nebo na prodej kdekoli v Česku.
+2. Za pár sekund se vpravo dole objeví okno s 🐱 kočkou.
+3. Kliknutím na byt ho otevřete na jeho serveru. Filtry změníte kliknutím na ikonu kočky v liště Chromu.
+
+SOUKROMÍ
+🛡️ Zdarma, bez registrace a bez sledování.
+🛡️ Vše běží přímo ve vašem prohlížeči. Rozšíření čte výsledky vyhledávání ostatních serverů jen ve chvíli, kdy otevřete inzerát, a nikam neodesílá vaše data.
+🛡️ Ukládá pouze vaše nastavení filtrů.
+🛡️ Inzeráty a fotky zůstávají na původních serverech – rozšíření na ně jen odkazuje.
+🛡️ Po odinstalování se otevře dobrovolný dotazník s jednou otázkou. Počítá se jen odpověď, jazyk stránky a datum.
+
+DOBRÉ VĚDĚT
+- Funguje pro standardní dispozice (1+kk až 6+1).
+- V menších obcích je inzerátů méně, takže se někdy nemusí najít nic podobného.
+- Reality Scanner CZ je nezávislý projekt a není spojen s žádným realitním serverem.
+
+Připomínky a nahlášení chyb: yoshikisakurah12@gmail.com

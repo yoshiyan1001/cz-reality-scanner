@@ -4,7 +4,7 @@
     "description": "Název rozšíření"
   },
   "extDescription": {
-    "message": "Při prohlížení Sreality, Bezrealitky, iDNES a dalších ukazuje podobné byty z ostatních českých realitních serverů.",
+    "message": "Při prohlížení Sreality, Bezrealitky nebo iDNES ukazuje podobné byty z dalších realitních serverů. V celé České republice.",
     "description": "Krátký popis v Chrome Web Store, max. 132 znaků"
   },
   "actionTitle": {

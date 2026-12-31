@@ -4,7 +4,7 @@
     "description": "Назва розширення"
   },
   "extDescription": {
-    "message": "Показує схожі квартири з інших чеських сайтів нерухомості, поки ви переглядаєте Sreality, Bezrealitky, iDNES та інші.",
+    "message": "Показує схожі квартири з інших чеських сайтів, поки ви переглядаєте Sreality, Bezrealitky чи iDNES. По всій Чехії.",
     "description": "Короткий опис у Chrome Web Store, макс. 132 символи"
   },
   "actionTitle": {
