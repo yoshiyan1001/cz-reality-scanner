@@ -53,7 +53,7 @@ iDNES answers 403 outside some countries. Its URLs outside Prague were not check
 - **No tracking, no server, no stored photos.** The README promises this.
 - Fetch with `credentials: "omit"`.
 - Keep the content script working on Chrome-translated pages: accept "Prague", "CZK" and English wording.
-- Keep code comments and UI text in English. The store name and description are translated in `public/_locales/{en,cs,uk}`.
+- Keep code comments in English. All UI text goes in `src/i18n.ts` in English, Czech and Ukrainian, using `plural()` for counts and leaving place names undeclined. The store name and description are translated in `public/_locales/{en,cs,uk}`.
 
 ## Common changes
 
@@ -69,6 +69,8 @@ iDNES answers 403 outside some countries. Its URLs outside Prague were not check
 **A site stopped working:** save its search page, count what `parsePage()` returns, then fix the selector or `href` pattern. Bezrealitky data comes from `__NEXT_DATA__`, not from the markup.
 
 **Change what counts as similar:** the constants sit above `findSimilar()`. The defaults are ±5,000 Kč rent, ±30 % sale price, ±25 % size (at least 8 m²).
+
+**Uninstall survey:** `src/background.ts` sets the uninstall URL to `/uninstall`, `/cs/uninstall` or `/uk/uninstall` on the promo site. Those pages must be live before a release that points to them.
 
 ## Verify
 

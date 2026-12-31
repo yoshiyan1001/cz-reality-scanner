@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import catIcon from "../public/icons/icon-48.png?inline";
+import { t } from "./i18n";
 import { filtersFor, hasRange, type Filters, type Settings } from "./settings";
 import { isPrague } from "./regions";
 import { SOURCE_LABELS } from "./sites";
@@ -25,7 +26,7 @@ const TOP_COUNT = 3;
  * lose their connection to it ("Extension context invalidated") until the tab is refreshed.
  */
 export const isExtensionAlive = () => !!chrome.runtime?.id;
-const RELOAD_HINT = "Extension was updated — refresh this page";
+const RELOAD_HINT = t.reload;
 
 const openSettings = () => {
   if (isExtensionAlive()) chrome.runtime.sendMessage<OpenSettingsRequest>({ type: "OPEN_SETTINGS" }).catch(() => {});
@@ -61,11 +62,11 @@ function describeFilters({ range, furnishedOnly }: Filters): string | null {
       range.min != null && range.max != null
         ? `${fmt(range.min)} – ${fmt(range.max)}`
         : range.min != null
-          ? `from ${fmt(range.min)}`
-          : `up to ${fmt(range.max!)}`,
+          ? t.from(fmt(range.min))
+          : t.upTo(fmt(range.max!)),
     );
   }
-  if (furnishedOnly) parts.push("furnished");
+  if (furnishedOnly) parts.push(t.furnished);
   return parts.length ? parts.join(" · ") : null;
 }
 
@@ -98,7 +99,7 @@ function Photo({ url }: { url: string | null }) {
 function PriceDiff({ price, reference }: { price: number; reference: number | null }) {
   if (reference == null) return null;
   const diff = price - reference;
-  if (diff === 0) return <span className="block text-xs text-zinc-500">same price</span>;
+  if (diff === 0) return <span className="block text-xs text-zinc-500">{t.samePrice}</span>;
   return (
     <span className={`block text-xs font-medium ${diff < 0 ? "text-blue-600" : "text-red-600"}`}>
       {diff < 0 ? "−" : "+"}
@@ -116,7 +117,7 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
   // scrolls to reveal the rest.
   const [topRowsHeight, setTopRowsHeight] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const unit = flat.offerType === "pronajem" ? "/month" : "";
+  const unit = flat.offerType === "pronajem" ? t.perMonth : "";
   const filters = filtersFor(settings, flat.offerType);
 
   useEffect(() => {
@@ -159,17 +160,17 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
     if (dismissed) return null;
     return (
       <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white py-1.5 pl-2 pr-2 text-sm text-zinc-600 shadow-lg ring-1 ring-zinc-200">
-        <button onClick={openSettings} title="Settings" aria-label="Settings">
+        <button onClick={openSettings} title={t.settings} aria-label={t.settings}>
           <Cat className="h-7 w-7" />
         </button>
         {state.status === "error"
           ? state.message === RELOAD_HINT
             ? RELOAD_HINT
-            : "Couldn't reach the other sites"
-          : `No similar ${flat.layout} flats found${describeFilters(filters) ? " with your filters" : ""}`}
+            : t.error
+          : t.noneFound(flat.layout, describeFilters(filters) !== null)}
         <button
           onClick={() => setDismissed(true)}
-          aria-label="Dismiss"
+          aria-label={t.dismiss}
           className="rounded-full px-1.5 text-base leading-none text-zinc-400 hover:bg-zinc-100"
         >
           ×
@@ -185,7 +186,7 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
         className="pointer-events-auto flex items-center gap-2 rounded-full bg-emerald-600 py-1.5 pl-2 pr-4 text-sm font-semibold text-white shadow-lg hover:bg-emerald-700"
       >
         <Cat className="h-7 w-7 rounded-full bg-white p-0.5" />
-        Similar flats
+        {t.similarFlats}
       </button>
     );
   }
@@ -194,14 +195,14 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
     return (
       <div className="pointer-events-auto flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm text-zinc-600 shadow-xl ring-1 ring-zinc-200">
         <Cat className="h-6 w-6 animate-pulse" />
-        Reality Scanner: finding similar flats…
+        {t.loading}
       </div>
     );
   }
 
   const { similar, failed } = state;
   const area = isPrague(flat.place)
-    ? (flat.neighborhood ?? flat.district ?? "Prague")
+    ? (flat.neighborhood ?? flat.district ?? t.prague)
     : flat.place.okres && !similar.every((a) => inSameTown(a, flat))
       ? `okres ${flat.place.okres}`
       : flat.place.town;
@@ -210,32 +211,36 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
   return (
     <div className="pointer-events-auto w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl bg-white text-zinc-900 shadow-2xl ring-1 ring-zinc-200">
       <div className="flex items-start justify-between gap-3 bg-emerald-50 px-4 py-3">
-        <button onClick={openSettings} title="Settings" aria-label="Settings" className="rounded-lg hover:bg-emerald-100">
+        <button onClick={openSettings} title={t.settings} aria-label={t.settings} className="rounded-lg hover:bg-emerald-100">
           <Cat className="h-9 w-9" />
         </button>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">
-            {similar.length > TOP_COUNT ? `Top ${TOP_COUNT} of ${similar.length}` : similar.length} similar{" "}
-            {filters.furnishedOnly ? "furnished " : ""}
-            {flat.layout} flat{similar.length === 1 ? "" : "s"} in {area}
+            {t.heading({
+              count: similar.length,
+              top: TOP_COUNT,
+              layout: flat.layout,
+              area,
+              furnished: filters.furnishedOnly,
+            })}
           </p>
           <p className="mt-0.5 text-xs text-emerald-800">
-            This listing: {czk.format(flat.priceCzk!)}
+            {t.thisListing}: {czk.format(flat.priceCzk!)}
             {unit}
             {flat.areaM2 ? ` · ${flat.areaM2} m²` : ""}
           </p>
         </div>
         <button
           onClick={openSettings}
-          title="Settings: price range, furnished only"
-          aria-label="Settings"
+          title={t.settingsHint}
+          aria-label={t.settings}
           className="rounded px-1.5 text-base leading-none text-zinc-500 hover:bg-emerald-100"
         >
           ⚙️
         </button>
         <button
           onClick={() => setOpen(false)}
-          aria-label="Minimize"
+          aria-label={t.minimize}
           className="rounded px-1.5 text-lg leading-none text-zinc-500 hover:bg-emerald-100"
         >
           ×
@@ -261,15 +266,15 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
                   {alt.title} · {SOURCE_LABELS[alt.source]}
                   {alt.noCommission && (
-                    <span className="rounded bg-sky-100 px-1.5 py-0.5 font-medium text-sky-800">no commission</span>
+                    <span className="rounded bg-sky-100 px-1.5 py-0.5 font-medium text-sky-800">{t.noCommission}</span>
                   )}
                   {alt.furnished && (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">furnished</span>
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800">{t.furnished}</span>
                   )}
                 </span>
                 {!!alt.alsoOn?.length && (
                   <span className="mt-0.5 block text-xs text-zinc-500">
-                    Also on{" "}
+                    {t.alsoOn}{" "}
                     {alt.alsoOn.map((o, i) => (
                       <span key={o.url}>
                         {i > 0 && ", "}
@@ -297,7 +302,7 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
                   {unit}
                 </span>
                 <PriceDiff price={alt.priceCzk} reference={flat.priceCzk} />
-                {alt.chargesCzk && <span className="block text-xs text-zinc-500">+ {czk.format(alt.chargesCzk)} fees</span>}
+                {alt.chargesCzk && <span className="block text-xs text-zinc-500">{t.fees(czk.format(alt.chargesCzk))}</span>}
               </span>
             </a>
           </li>
@@ -312,18 +317,16 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
           }}
           className="w-full border-t border-zinc-100 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
         >
-          {showAll
-            ? "Show top 3 only ▲"
-            : `Scroll or show ${similar.length - TOP_COUNT} more similar flat${similar.length - TOP_COUNT === 1 ? "" : "s"} ▼`}
+          {showAll ? t.showTop(TOP_COUNT) : t.showMore(similar.length - TOP_COUNT)}
         </button>
       )}
 
       <p className="border-t border-zinc-100 px-4 py-2 text-[11px] text-zinc-500">
-        {filterText ? <>Your filters: {filterText}. </> : <>No filters set. </>}
+        {filterText ? t.yourFilters(filterText) : t.noFilters}{" "}
         <button onClick={openSettings} className="font-medium text-emerald-700 underline hover:text-emerald-900">
-          Change settings
+          {t.changeSettings}
         </button>
-        {failed.length > 0 && <> Couldn't reach {failed.map((s) => SOURCE_LABELS[s]).join(", ")}.</>}
+        {failed.length > 0 && <> {t.unreachable(failed.map((s) => SOURCE_LABELS[s]).join(", "))}</>}
       </p>
     </div>
   );

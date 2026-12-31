@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import catIcon from "../public/icons/icon-48.png";
 import "./popup.css";
+import { locale, t } from "./i18n";
 import { HOST_SITES } from "./sites";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type PriceRange, type Settings } from "./settings";
 
@@ -25,7 +26,7 @@ function PriceInput({ label, value, onChange }: { label: string; value: number |
         <input
           inputMode="numeric"
           value={text}
-          placeholder="any"
+          placeholder={t.any}
           onChange={(e) => {
             setText(e.target.value);
             onChange(parseCzk(e.target.value));
@@ -54,8 +55,8 @@ function RangeFields({
     <fieldset className="flex flex-col gap-1.5">
       <legend className="text-sm font-medium text-zinc-900">{title}</legend>
       <div className="flex gap-2">
-        <PriceInput label="From" value={range.min} onChange={(min) => onChange({ ...range, min })} />
-        <PriceInput label="To" value={range.max} onChange={(max) => onChange({ ...range, max })} />
+        <PriceInput label={t.rangeFrom} value={range.min} onChange={(min) => onChange({ ...range, min })} />
+        <PriceInput label={t.rangeTo} value={range.max} onChange={(max) => onChange({ ...range, max })} />
       </div>
       <p className="text-xs text-zinc-500">{hint}</p>
     </fieldset>
@@ -95,25 +96,25 @@ function Popup() {
             onChange={(e) => update({ ...settings, enabled: e.target.checked })}
             className="h-4 w-4 accent-emerald-600"
           />
-          Show on property sites
+          {t.showOnSites}
         </label>
       </header>
 
       <p className="text-xs text-zinc-500">
-        Works on {HOST_SITES.slice(0, 3).map((s) => s.name).join(", ")} and {HOST_SITES.length - 3} more sites.
+        {t.worksOn(HOST_SITES.slice(0, 3).map((s) => s.name).join(", "), HOST_SITES.length - 3)}
       </p>
 
-      <p className="text-xs text-zinc-600">Only show similar flats that match these filters. With no price range, flats within ±5 000 Kč of the listing's rent (±30% for sales) are shown.</p>
+      <p className="text-xs text-zinc-600">{t.filtersIntro}</p>
 
       <RangeFields
-        title="Rent per month"
-        hint="Used on rental listings (pronájem)."
+        title={t.rentTitle}
+        hint={t.rentHint}
         range={settings.rent}
         onChange={(rent) => update({ ...settings, rent })}
       />
       <RangeFields
-        title="Purchase price"
-        hint="Used on listings for sale (prodej)."
+        title={t.saleTitle}
+        hint={t.saleHint}
         range={settings.sale}
         onChange={(sale) => update({ ...settings, sale })}
       />
@@ -126,20 +127,22 @@ function Popup() {
           className="mt-0.5 h-4 w-4 accent-emerald-600"
         />
         <span>
-          Furnished flats only
-          <span className="block text-xs text-zinc-500">Fully furnished (vybavený / zařízený).</span>
+          {t.furnishedOnly}
+          <span className="block text-xs text-zinc-500">{t.furnishedHint}</span>
         </span>
       </label>
 
       <footer className="flex items-center justify-between text-xs">
         <button onClick={() => update(DEFAULT_SETTINGS)} className="text-zinc-500 underline hover:text-zinc-800">
-          Reset
+          {t.reset}
         </button>
-        <span className={saved ? "text-emerald-700" : "text-transparent"}>Saved ✓</span>
+        <span className={saved ? "text-emerald-700" : "text-transparent"}>{t.saved}</span>
       </footer>
     </main>
   );
 }
+
+document.documentElement.lang = locale;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { AlternativeWidget, isExtensionAlive } from "./AlternativeWidget";
+import { locale } from "./i18n";
 import { loadSettings, onSettingsChanged, type Settings } from "./settings";
 import { extractFlat, isDetailPage } from "./extract";
 import type { FlatInfo } from "./types";
@@ -57,6 +58,7 @@ function render(flat: FlatInfo, settings: Settings) {
 function mount(flat: FlatInfo, settings: Settings) {
   const host = document.createElement("div");
   host.id = HOST_ID;
+  host.lang = locale;
   // Keep Chrome's page translation off our box: Czech street names must stay findable.
   host.setAttribute("translate", "no");
   host.className = "notranslate";
