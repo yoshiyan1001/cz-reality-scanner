@@ -84,9 +84,7 @@ async function onRoute() {
 
   const flat = await waitForFlat();
   if (location.pathname !== currentPath) return; // navigated away while waiting
-  if (!flat) return console.info("[Reality Scanner] Skipped: not a flat listing, or couldn't read its price/layout.");
-  // v1 compares Prague flats only.
-  if (!flat.inPrague) return console.info("[Reality Scanner] Skipped: not in Prague.", flat);
+  if (!flat) return console.info("[Reality Scanner] Skipped: not a flat listing, or couldn't read its price/layout/town.");
   currentFlat = flat;
   const settings = await loadSettings();
   if (!settings.enabled) return console.info("[Reality Scanner] Disabled in settings.");

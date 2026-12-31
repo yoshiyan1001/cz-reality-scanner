@@ -1,3 +1,5 @@
+import type { Place } from "./regions";
+
 export type OfferType = "pronajem" | "prodej";
 
 /** The flat currently open in the tab. */
@@ -9,13 +11,13 @@ export type FlatInfo = {
   offerType: OfferType;
   /** Czech layout notation, e.g. "2+kk". */
   layout: string;
-  /** From the listing URL slug ("praha-…"); v1 only compares Prague flats. */
-  inPrague: boolean;
+  /** The municipality it's in, e.g. Brno or Rousínov (okres Vyškov). */
+  place: Place;
   priceCzk: number | null;
   areaM2: number | null;
-  /** "Praha 2" */
+  /** "Praha 2"; Prague only. */
   district: string | null;
-  /** "Vinohrady" */
+  /** "Vinohrady"; outside Prague the part of town as written on the page, e.g. "Žabovřesky". */
   neighborhood: string | null;
 };
 
@@ -41,6 +43,8 @@ export type Alternative = {
   chargesCzk: number | null;
   areaM2: number | null;
   address: string;
+  /** The municipality read from the listing, or null when it isn't clear. */
+  place: Place | null;
   /** Listed directly by the owner, so no agency commission. */
   noCommission: boolean;
   /** Fully furnished (true), partly/unfurnished (false), or not stated (null). */

@@ -1,20 +1,17 @@
 import { NEIGHBORHOOD_DISTRICTS } from "./prague-districts";
+import { isLargeTown, isPrague, krajOf, placeFromText, sameTown } from "./regions";
 import type { Filters } from "./settings";
 import { hostSite } from "./sites";
-import { AREA, PRICE, findAddress, findLayout, fold, parsePrice, slug, spacedText } from "./text";
+import { AREA, PRICE, addressBeforePrice, findAddress, findLayout, fold, parsePrice, slug, spacedText } from "./text";
 import type { Alternative, FlatInfo, Source } from "./types";
 
 export type SearchTarget = {
   source: Source;
   url: string;
-  /** Tried when `url` returns 404 (e.g. an unknown neighborhood slug). */
-  fallbackUrl?: string;
+  /** Tried in order when `url` returns 404 (e.g. an unknown neighborhood slug). */
+  fallbackUrls?: string[];
 };
 
-/**
- * Search-result page URLs per competitor, with the user's filters applied server-side so a
- * single page holds as many matches as possible. Only built from validated fields.
- */
 /**
  * The flat's district(s): from the page when it says "Praha 8", otherwise from its
  * neighborhood (pages often give only "Prague - Kobylisy", e.g. when translated).
@@ -29,65 +26,91 @@ export function flatDistricts(flat: FlatInfo): string[] {
 const mentionsDistrict = (address: string, district: string) =>
   new RegExp(`(^|[^0-9a-z])${fold(district)}([^0-9]|$)`).test(fold(address));
 
-export function searchUrls(flat: FlatInfo, { range, furnishedOnly }: Filters): SearchTarget[] {
+type AreaPaths = Partial<Record<Source, string[]>>;
+
+/**
+ * The area part of each site's search URL, most specific first; the rest are tried on a 404.
+ * A site that's missing here isn't searched.
+ */
+function pragueAreas(flat: FlatInfo): AreaPaths {
   // A district-specific search returns far more relevant listings than all of Prague.
   const districts = flatDistricts(flat);
-  const searchDistrict = districts.length === 1 ? districts[0] : null;
-  const bezrealitkyQuery = new URLSearchParams({ disposition: `DISP_${flat.layout.replace("+", "_").toUpperCase()}` });
+  const district = districts.length === 1 ? slug(districts[0]) : null; // praha-2
+  return {
+    // Bezrealitky filters by neighborhood: /byt/praha-vinohrady
+    bezrealitky: flat.neighborhood ? [`praha-${slug(flat.neighborhood)}`, "praha"] : ["praha"],
+    idnes: [district ?? "praha"],
+    realitymix: district ? [`praha/${district}`, "praha"] : ["praha"],
+    videobydleni: ["praha"],
+    remax: district ? [`praha/${district}`, "praha"] : ["praha"],
+    expats: [""],
+  };
+}
+
+/** Outside Prague: a large town is searched on its own, a small one with its whole okres. */
+function regionalAreas({ place }: FlatInfo): AreaPaths {
+  const town = slug(place.town);
+  // Several villages share this name, so only sites that search by name can help.
+  if (!place.okres) return { bezrealitky: [town], idnes: [town], videobydleni: [town] };
+
+  const okres = slug(place.okres); // brno-mesto
+  const kraj = slug(krajOf(place.okres)!); // jihomoravsky
+  const krajPath = kraj === "vysocina" ? kraj : `${kraj}-kraj`;
+  const byName = isLargeTown(place) ? [town, `okres-${okres}`] : [`okres-${okres}`, town];
+  // RE/MAX misspells this one, and calls the city okresy just "brno", "plzen" and "ostrava".
+  const remaxKraj = kraj === "moravskoslezsky" ? "moravskoslezky-kraj" : krajPath;
+  return {
+    bezrealitky: byName,
+    idnes: [town, okres, krajPath],
+    realitymix: [`${kraj}/${okres}`, kraj],
+    videobydleni: byName,
+    remax: [`${remaxKraj}/${okres.replace(/-mesto$/, "")}`, remaxKraj],
+    // Expats.cz only lists Prague.
+  };
+}
+
+/**
+ * Search-result page URLs per competitor, with the user's filters applied server-side so a
+ * single page holds as many matches as possible. Only built from validated fields.
+ */
+export function searchUrls(flat: FlatInfo, { range, furnishedOnly }: Filters): SearchTarget[] {
+  const { offerType, layout } = flat;
+  const inPrague = isPrague(flat.place);
+
+  const bezrealitkyQuery = new URLSearchParams({ disposition: `DISP_${layout.replace("+", "_").toUpperCase()}` });
   if (range.min != null) bezrealitkyQuery.set("priceFrom", String(range.min));
   if (range.max != null) bezrealitkyQuery.set("priceTo", String(range.max));
   if (furnishedOnly) bezrealitkyQuery.set("equipped", "VYBAVENY");
-  const bezrealitky = `https://www.bezrealitky.cz/vypis/nabidka-${flat.offerType}/byt`;
 
   const idnesQuery = new URLSearchParams();
   if (range.min != null) idnesQuery.set("s-qc[priceMin]", String(range.min));
   if (range.max != null) idnesQuery.set("s-qc[priceMax]", String(range.max));
   if (furnishedOnly) idnesQuery.set("vybaveni", "zarizeny");
-  const idnesArea = searchDistrict ? slug(searchDistrict) : "praha"; // praha-2
   const idnesSearch = idnesQuery.size ? `?${idnesQuery}` : "";
 
-  const district = searchDistrict ? slug(searchDistrict) : null; // praha-2
-  const expatsSubtype = expatsLayout(flat.layout);
+  // An okres on RE/MAX mixes many towns, so ask for the layout too (it has no 6+ equivalent).
+  const remaxLayout = !inPrague && /^[1-5]\+(kk|1)$/.test(layout) ? `${layout}/` : "";
+  const expatsSubtype = expatsLayout(layout);
 
-  const targets: (SearchTarget | null)[] = [
-    {
-      source: "bezrealitky",
-      // Bezrealitky filters by neighborhood: /byt/praha-vinohrady
-      url: flat.neighborhood
-        ? `${bezrealitky}/praha-${slug(flat.neighborhood)}?${bezrealitkyQuery}`
-        : `${bezrealitky}/praha?${bezrealitkyQuery}`,
-      fallbackUrl: flat.neighborhood ? `${bezrealitky}/praha?${bezrealitkyQuery}` : undefined,
-    },
-    {
-      source: "idnes",
-      url: `https://reality.idnes.cz/s/${flat.offerType}/byty/${flat.layout}/${idnesArea}/${idnesSearch}`,
-    },
-    {
-      source: "realitymix",
-      url: `https://realitymix.cz/reality/byty/${flat.layout}/${flat.offerType}/praha${district ? `/${district}` : ""}`,
-      fallbackUrl: district ? `https://realitymix.cz/reality/byty/${flat.layout}/${flat.offerType}/praha` : undefined,
-    },
-    {
-      source: "videobydleni",
-      url: `https://www.videobydleni.cz/${flat.offerType}/byty/${flat.layout}/praha`,
-    },
-    {
-      // RE/MAX has no layout filter in the URL; listings are filtered by layout after parsing.
-      source: "remax",
-      url: `https://www.remax-czech.cz/reality/byty/${flat.offerType}/praha/${district ? `${district}/` : ""}`,
-      fallbackUrl: district ? `https://www.remax-czech.cz/reality/byty/${flat.offerType}/praha/` : undefined,
-    },
-    expatsSubtype
-      ? {
-          source: "expats",
-          url: `https://www.expats.cz/praguerealestate/apartments/for-${flat.offerType === "pronajem" ? "rent" : "sale"}?re_advert_subtype=${expatsSubtype}`,
-        }
-      : null,
-  ];
+  const urlFor: Record<Source, (area: string) => string | null> = {
+    bezrealitky: (area) => `https://www.bezrealitky.cz/vypis/nabidka-${offerType}/byt/${area}?${bezrealitkyQuery}`,
+    idnes: (area) => `https://reality.idnes.cz/s/${offerType}/byty/${layout}/${area}/${idnesSearch}`,
+    realitymix: (area) => `https://realitymix.cz/reality/byty/${layout}/${offerType}/${area}`,
+    videobydleni: (area) => `https://www.videobydleni.cz/${offerType}/byty/${layout}/${area}`,
+    // Listings are filtered by layout after parsing as well.
+    remax: (area) => `https://www.remax-czech.cz/reality/byty/${remaxLayout}${offerType}/${area}/`,
+    expats: () =>
+      expatsSubtype &&
+      `https://www.expats.cz/praguerealestate/apartments/for-${offerType === "pronajem" ? "rent" : "sale"}?re_advert_subtype=${expatsSubtype}`,
+  };
 
   // No point suggesting listings from the site you're already on.
   const own = hostSite(flat.siteHost)?.source;
-  return targets.filter((t): t is SearchTarget => !!t && t.source !== own);
+  const areas = Object.entries(inPrague ? pragueAreas(flat) : regionalAreas(flat)) as [Source, string[]][];
+  return areas.flatMap(([source, paths]) => {
+    const [url, ...fallbackUrls] = paths.map(urlFor[source]).filter((u): u is string => !!u);
+    return url && source !== own ? [{ source, url, fallbackUrls }] : [];
+  });
 }
 
 /** Expats.cz layout slugs: "2+kk" -> "2-plus-kk-1-bedroom", "1+1" -> "1-plus-1-studio". */
@@ -184,7 +207,8 @@ export function parseBezrealitky(doc: Document, flat: FlatInfo): Alternative[] {
         priceCzk: a.price!,
         chargesCzk: typeof a.charges === "number" && a.charges > 0 ? a.charges : null,
         areaM2: a.surface ?? null,
-        address: typeof address === "string" ? address : "Praha",
+        address: typeof address === "string" ? address : flat.place.town,
+        place: typeof address === "string" ? placeFromText(address) : null,
         noCommission: true, // Bezrealitky only lists direct-from-owner offers.
         furnished: bezrealitkyFurnished(field(a, "tags")),
         imageUrl: typeof imageUrl === "string" ? photoUrl(imageUrl, "https://www.bezrealitky.cz") : null,
@@ -207,6 +231,7 @@ export function parseIdnes(doc: Document, furnishedFilterApplied: boolean): Alte
     if (!Number.isFinite(price) || price < 1000) return [];
     const title = text(a.querySelector(".c-products__title"));
     const area = title.match(/(\d{2,4})\s*m²/);
+    const address = text(a.querySelector(".c-products__info"));
     return [
       {
         source: "idnes" as const,
@@ -215,7 +240,8 @@ export function parseIdnes(doc: Document, furnishedFilterApplied: boolean): Alte
         priceCzk: price,
         chargesCzk: null,
         areaM2: area ? Number(area[1]) : null,
-        address: text(a.querySelector(".c-products__info")),
+        address,
+        place: placeFromText(address),
         noCommission: false,
         furnished: furnishedFilterApplied ? true : null,
         imageUrl: firstPhoto(a, "https://reality.idnes.cz"),
@@ -282,6 +308,9 @@ function parseCards(doc: Document, site: CardSite, flat: FlatInfo): Alternative[
     // Skip other layouts (RE/MAX can't filter by layout) and placeholder prices.
     if (layout !== flat.layout || price == null || price < 1000) return [];
     const area = text.match(AREA);
+    const address = isPrague(flat.place)
+      ? (findAddress(text) ?? findAddress(title) ?? "Praha")
+      : (addressBeforePrice(text) ?? flat.place.town);
 
     return [
       {
@@ -291,7 +320,9 @@ function parseCards(doc: Document, site: CardSite, flat: FlatInfo): Alternative[
         priceCzk: price,
         chargesCzk: null,
         areaM2: area ? Number(area[1]) : null,
-        address: findAddress(text) ?? findAddress(title) ?? "Praha",
+        address,
+        // The address may name just the quarter ("Štýřice"); the title then names the town.
+        place: placeFromText(`${title} \n ${address}`),
         noCommission: NO_COMMISSION.test(text),
         furnished: cardFurnished(text),
         imageUrl: firstPhoto(card, site.base),
@@ -309,16 +340,18 @@ export function parsePage(source: Source, doc: Document, flat: FlatInfo, filters
 }
 
 /** "Korunní, Praha 2 - Vinohrady" -> "korunni"; null when the address has no street. */
-const streetOf = (address: string) => {
+const streetOf = ({ address, place }: Alternative) => {
   const first = address.split(",")[0].trim();
   // RE/MAX writes "ulice V Holešovičkách" where others write "V Holešovičkách".
-  return /^(praha|prague)\b/i.test(first) ? null : fold(first).replace(/^(ulice|ul\.)\s*/, "");
+  const startsWithTown = !!place && fold(first.split(/\s[-–]\s/)[0]) === fold(place.town);
+  return startsWithTown || /^(praha|prague)\b/i.test(first) ? null : fold(first).replace(/^(ulice|ul\.)\s*/, "");
 };
 
 /** Same street and size within 1 m²; when a listing omits its street, demand the exact size. */
 function sameSizeAndStreet(a: Alternative, b: Alternative): boolean {
-  const streetA = streetOf(a.address);
-  const streetB = streetOf(b.address);
+  if (a.place && b.place && !sameTown(a.place, b.place)) return false;
+  const streetA = streetOf(a);
+  const streetB = streetOf(b);
   if (streetA && streetB) {
     return streetA === streetB && (a.areaM2 == null || b.areaM2 == null || Math.abs(a.areaM2 - b.areaM2) <= 1);
   }
@@ -376,6 +409,9 @@ function districtFromListings(listings: Alternative[], neighborhood: string | nu
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
+/** In the viewed flat's own town, rather than elsewhere in its okres. */
+export const inSameTown = (a: Alternative, flat: FlatInfo) => !!a.place && sameTown(a.place, flat.place);
+
 /** How far price and size may differ from the viewed flat to still count as similar. */
 /** Rentals: within ±5 000 Kč a month. */
 const RENT_PRICE_WINDOW_CZK = 5_000;
@@ -388,7 +424,8 @@ const MIN_AREA_WINDOW_M2 = 8;
 const relativeDiff = (a: number, b: number) => Math.abs(a - b) / b;
 
 /**
- * Up to `limit` flats similar to the viewed one — same layout, same neighborhood or district,
+ * Up to `limit` flats similar to the viewed one — same layout, same area (in Prague the
+ * neighborhood or district, elsewhere the town, or the okres for a small town),
  * similar size, and a price within ±5 000 Kč for rentals or ±30% for sales (or within the
  * user's own range, when set) — most
  * similar first, with the same flat on several sites merged into one result.
@@ -400,6 +437,16 @@ export function findSimilar(all: Alternative[], flat: FlatInfo, filters: Filters
   const learned = known.length ? null : districtFromListings(all, flat.neighborhood);
   const districts = learned ? [learned] : known;
   const sameDistrict = (a: Alternative) => districts.some((d) => mentionsDistrict(a.address, d));
+
+  const inPrague = isPrague(flat.place);
+  const { okres } = flat.place;
+  const wholeOkres = !inPrague && !!okres && !isLargeTown(flat.place);
+  const areaMatches = (a: Alternative) =>
+    inPrague
+      ? sameNeighborhood(a) || sameDistrict(a)
+      : inSameTown(a, flat) || (wholeOkres && a.place?.okres === okres);
+  // Outside Prague the area is wider, so the same town and part of town come before price.
+  const distance = (a: Alternative) => (inPrague ? 0 : inSameTown(a, flat) ? (sameNeighborhood(a) ? 0 : 1) : 2);
 
   const priceOk = (a: Alternative) => {
     if (range.min != null || range.max != null) {
@@ -415,10 +462,11 @@ export function findSimilar(all: Alternative[], flat: FlatInfo, filters: Filters
     flat.areaM2 == null ||
     Math.abs(a.areaM2 - flat.areaM2) <= Math.max(flat.areaM2 * AREA_TOLERANCE, MIN_AREA_WINDOW_M2);
 
-  // Most similar first: smallest price difference, then closest size, then same neighborhood.
+  // Most similar first (after `distance`): smallest price difference, then closest size, then same neighborhood.
   const priceGap = (a: Alternative) => (flat.priceCzk == null ? 0 : Math.abs(a.priceCzk - flat.priceCzk));
   const sizeGap = (a: Alternative) => (a.areaM2 != null && flat.areaM2 ? relativeDiff(a.areaM2, flat.areaM2) : 0);
   const bySimilarity = (a: Alternative, b: Alternative) =>
+    distance(a) - distance(b) ||
     priceGap(a) - priceGap(b) ||
     sizeGap(a) - sizeGap(b) ||
     Number(!sameNeighborhood(a)) - Number(!sameNeighborhood(b));
@@ -427,7 +475,7 @@ export function findSimilar(all: Alternative[], flat: FlatInfo, filters: Filters
     .filter(
       (a) =>
         a.url !== flat.url &&
-        (sameNeighborhood(a) || sameDistrict(a)) &&
+        areaMatches(a) &&
         priceOk(a) &&
         areaOk(a) &&
         (!furnishedOnly || a.furnished === true),

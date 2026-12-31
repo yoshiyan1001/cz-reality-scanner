@@ -70,6 +70,31 @@ export function neighborhoodFromText(text: string): string | null {
   return named && !/^(praha|prague)$/i.test(named) ? named : null;
 }
 
+/** What follows the town in an address: "Luční, Brno - Žabovřesky, …" -> "Žabovřesky". */
+export function partOfTown(text: string, town: string): string | null {
+  const escaped = town.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?<![\\p{L}-])${escaped}\\s*[-–,]\\s*(?:(?:městská )?část (?:obce )?)?([\\p{L}][\\p{L} .-]{1,39})`, "gu");
+  for (const [, part] of text.matchAll(pattern)) {
+    // RE/MAX puts its "mapa" (map) link right behind the address.
+    const name = part.split(/\s-\s/)[0].replace(/\s+mapa\s*$/, "").replace(/[ .-]+$/, "");
+    if (name.length > 1 && fold(name) !== fold(town) && !/^okres\b|\bkraj\b/i.test(name)) return name;
+  }
+  return null;
+}
+
+/**
+ * The address on a result card outside Prague: whatever sits between the size (or listing id)
+ * and the price, e.g. "… 72 m² Dusíkova, Brno, Lesná 24 000 Kč".
+ */
+export function addressBeforePrice(text: string): string | null {
+  const address = text
+    .split(PRICE)[0]
+    .split(/m\s*(?:²|2\b)|\(ID [^)]*\)/)
+    .pop()!
+    .replace(/^[\s,]+|[\s,]+$/g, "");
+  return address.length > 1 && address.length <= 90 ? address : null;
+}
+
 /** Text of a node with a space between child nodes, so "Praha 9" + "7 120 000 Kč" don't merge. */
 export function spacedText(node: Node): string {
   if (node.nodeType === 3) return (node.textContent ?? "").replace(INVISIBLE, "");
