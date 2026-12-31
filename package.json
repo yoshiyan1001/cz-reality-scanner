@@ -2,7 +2,7 @@
   "name": "reality-scanner-cz",
   "description": "Chrome extension that shows similar flats from other Czech real estate sites while you browse a listing.",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

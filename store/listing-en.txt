@@ -1,0 +1,42 @@
+Find the same flat cheaper – or a better one nearby – without opening ten tabs.
+
+Reality Scanner CZ is for anyone looking for a flat in the Czech Republic, whether you're Czech or new to the country. While you look at a listing, a small box in the corner shows you the most similar flats from other Czech real estate sites – with their price, size, photo and a direct link.
+
+Built for the community by a Japanese engineer and Charles University graduate who experienced first-hand how opaque flat hunting in Prague can be.
+
+NEW IN THIS VERSION
+🇨🇿 Works across the whole Czech Republic, not just Prague: Brno, Ostrava, Plzeň, Olomouc, Liberec and smaller towns too.
+🗣️ Now in English, Czech and Ukrainian, following your Chrome language.
+
+WHAT YOU GET
+💡 The 3 most similar flats right away: same layout (e.g. 2+kk), same area, similar size and price. Scroll or click "Show more" to see the rest.
+💰 The price difference at a glance: blue = cheaper than the listing you're viewing, red = more expensive.
+🔍 The same flat on several sites, shown once: agencies often post one flat in many places. You'll see where else it's listed – and if one of them has no agency commission, you can save a month's rent or more.
+🏷️ "No commission" and "furnished" badges, plus monthly fees where the listing shows them.
+⚙️ Your own filters: rent range, purchase price range, furnished only.
+🌍 Works with Chrome's page translation, so it's easy to use even if you don't speak Czech.
+
+WHERE IT WORKS
+On flat listings of the major Czech real estate websites, including Sreality, Bezrealitky and Reality.iDNES.cz.
+- In Prague it compares flats in the same neighbourhood or district.
+- In larger towns it compares flats across the town.
+- In smaller towns and villages it compares flats across the whole district (okres).
+
+HOW TO USE IT
+1. Open any flat for rent or sale in the Czech Republic.
+2. The 🐱 cat box appears in the bottom-right corner after a few seconds.
+3. Click a flat to open it on its own site. Click the cat icon in Chrome's toolbar to change your filters.
+
+PRIVATE BY DESIGN
+🛡️ Free, no account, no tracking.
+🛡️ Everything runs in your own browser. The extension reads other sites' search results only when you open a listing, and never sends your data anywhere.
+🛡️ It only stores your filter settings.
+🛡️ Listings and photos stay on their original sites – the extension only links to them.
+🛡️ If you uninstall it, an optional one-question survey opens. Only the answer, page language and date are counted.
+
+GOOD TO KNOW
+- Covers standard flat layouts (1+kk to 6+1).
+- Smaller places have fewer listings, so sometimes there may be nothing similar to show.
+- Reality Scanner CZ is an independent project and is not affiliated with any real estate website.
+
+Feedback and bug reports: yoshikisakurah12@gmail.com
