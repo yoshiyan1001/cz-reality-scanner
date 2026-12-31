@@ -1,3 +1,4 @@
+import { locale } from "./i18n";
 import { filtersFor, loadSettings } from "./settings";
 import { isKnownPlace, isPrague, type Place } from "./regions";
 import { hostSite } from "./sites";
@@ -10,6 +11,12 @@ import type {
   OpenSettingsRequest,
   Source,
 } from "./types";
+
+// Uninstalling opens a one-question survey on the promo site. The URL carries only the language.
+const SURVEY_BASE = "https://realityscannercz.cloud";
+chrome.runtime
+  .setUninstallURL(`${SURVEY_BASE}${locale === "en" ? "" : `/${locale}`}/uninstall`)
+  .catch((error: unknown) => console.warn("Reality Scanner:", error));
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_HTML_BYTES = 3_000_000;
