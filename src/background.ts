@@ -1,4 +1,5 @@
 import { filtersFor, loadSettings } from "./settings";
+import { isKnownPlace, isPrague, type Place } from "./regions";
 import { hostSite } from "./sites";
 import { searchUrls, type SearchTarget } from "./sources";
 import type {
@@ -13,15 +14,23 @@ import type {
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_HTML_BYTES = 3_000_000;
 
+/** Only municipalities from our own list ever end up in a URL. */
+function isValidPlace(place: unknown): place is Place {
+  const p = place as Place;
+  return (
+    !!p && typeof p.town === "string" && (p.okres === null || typeof p.okres === "string") && isKnownPlace(p)
+  );
+}
+
 function isValidFlat(flat: unknown): flat is FlatInfo {
   const f = flat as FlatInfo;
   return (
     !!f &&
     (f.offerType === "pronajem" || f.offerType === "prodej") &&
-    f.inPrague === true &&
+    isValidPlace(f.place) &&
     typeof f.layout === "string" &&
     /^\d\+(kk|\d)$/.test(f.layout) &&
-    (f.district === null || /^Praha \d{1,2}$/.test(f.district)) &&
+    (f.district === null || (isPrague(f.place) && /^Praha \d{1,2}$/.test(f.district))) &&
     (f.neighborhood === null || /^[\p{L}][\p{L} .-]{1,40}$/u.test(f.neighborhood))
   );
 }
@@ -44,11 +53,12 @@ async function fetchUrl(source: Source, url: string): Promise<FetchedPage> {
   return { source, url, html };
 }
 
-async function fetchTarget({ source, url, fallbackUrl }: SearchTarget): Promise<FetchedPage> {
+async function fetchTarget({ source, url, fallbackUrls = [] }: SearchTarget): Promise<FetchedPage> {
   try {
     return await fetchUrl(source, url);
   } catch (error) {
-    if (error instanceof NotFoundError && fallbackUrl) return fetchUrl(source, fallbackUrl);
+    const [next, ...rest] = fallbackUrls;
+    if (error instanceof NotFoundError && next) return fetchTarget({ source, url: next, fallbackUrls: rest });
     throw error;
   }
 }

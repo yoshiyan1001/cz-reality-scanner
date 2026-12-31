@@ -5,7 +5,7 @@
 <h1 align="center">Reality Scanner CZ</h1>
 
 <p align="center">
-  A Chrome extension for flat hunting in Prague.<br>
+  A Chrome extension for flat hunting in the Czech Republic.<br>
   While you look at a listing, it shows you <b>similar flats from other Czech real estate sites</b>,
   like Skyscanner does for flights.
 </p>
@@ -14,7 +14,7 @@
 
 ## What it does
 
-Open any Prague flat listing, for example on Sreality, and a small box appears in the bottom-right corner:
+Open any Czech flat listing, for example on Sreality, and a small box appears in the bottom-right corner:
 
 ```
 🐱 Top 3 of 18 similar 1+kk flats in Kobylisy
@@ -33,8 +33,9 @@ Open any Prague flat listing, for example on Sreality, and a small box appears i
    Show 15 more similar flats ▼
 ```
 
-- **Similar flats** have the same layout (e.g. 2+kk), are in the same neighbourhood or district, are a similar size, and cost within ±5 000 Kč (rent) or ±30 % (sale).
-- **The 3 most similar are shown first**: the smallest price difference first, then the closest size. Scroll the list or click *Show more* for the rest.
+- **Similar flats** have the same layout (e.g. 2+kk), are in the same area, are a similar size, and cost within ±5 000 Kč (rent) or ±30 % (sale).
+- **The same area** depends on where you look. In Prague it's the neighbourhood or district. In towns of 20 000 people or more it's the town. In smaller places it's the whole okres (district).
+- **The 3 most similar are shown first**: the smallest price difference first, then the closest size. Outside Prague, flats in the same town and part of town come before the rest. Scroll the list or click *Show more* for the rest.
 - **Each flat shows its first photo**, loaded straight from its site (never copied or stored).
 - **−/+** is the price difference from the listing you're viewing: blue − is cheaper, red + is more expensive.
 - **The same flat on several sites** is shown once, with *Also on …* links.
@@ -51,7 +52,7 @@ Open any Prague flat listing, for example on Sreality, and a small box appears i
 | RealityMIX.cz | ✅ | ✅ |
 | Videobydleni.cz | ✅ | ✅ |
 | RE/MAX Czech | ✅ | ✅ |
-| Expats.cz | ✅ | ✅ |
+| Expats.cz | ✅ | ✅ (Prague only) |
 | RealityPro.eu | ✅ | — (same listings as Videobydleni) |
 | UlovDomov.cz | ✅ | — |
 | ČeskéReality.cz, Realingo.cz, Realcity.cz, Reality.Bazos.cz | ✅ | — |
@@ -93,7 +94,7 @@ Then click **reload ↻** on *Reality Scanner CZ* in `chrome://extensions`.
 
 ## Use
 
-1. Open a **single flat listing** (not a search results page) in Prague on any supported site.
+1. Open a **single flat listing** (not a search results page) anywhere in the Czech Republic on any supported site.
 2. The cat box appears in the bottom-right corner after a few seconds.
    - Click a flat to open it on its own site in a new tab.
    - Click **×** to minimise the box; click **🐱 Similar flats** to bring it back.
@@ -121,7 +122,8 @@ Settings save automatically, sync across your Chrome browsers, and update the op
 
 ## Limitations
 
-- **Prague only** for now. Listings elsewhere are skipped.
+- **Small places have fewer listings**, so the box may find nothing similar in some districts.
+- **Villages that share a name** (e.g. Březina): if the listing doesn't say which okres it's in, only sites that search by name are used.
 - **Standard layouts only** (1+kk … 6+1); *atypický* flats and rooms aren't compared.
 - **Furnished-only filter:** many sites don't show furnishing on their result pages, so this filter mostly keeps flats from Bezrealitky and iDNES.
 - **Site redesigns:** real estate sites change their pages from time to time. If the box stops appearing on a site, see below.
@@ -134,8 +136,7 @@ Settings save automatically, sync across your Chrome browsers, and update the op
 2. In `chrome://extensions` → *Reality Scanner CZ* → **Details**, check that **Site access** is *On all sites*.
 3. Open the page console (right-click → **Inspect** → **Console**), type `Reality Scanner` into the **Filter** box, and reload the page. The message explains what happened:
    - **"Running. Open a single flat listing…"** — you're not on a listing page.
-   - **"Skipped: not a flat listing, or couldn't read its price/layout"** — the page isn't a flat, or the site changed its layout. Please [open an issue](https://github.com/yoshiyan1001/cz-reality-scanner/issues) with the page URL.
-   - **"Skipped: not in Prague"** — only Prague is supported.
+   - **"Skipped: not a flat listing, or couldn't read its price/layout/town"** — the page isn't a flat, or the site changed its layout. Please [open an issue](https://github.com/yoshiyan1001/cz-reality-scanner/issues) with the page URL.
    - **No message at all** — the extension isn't running on that site. Check *Site access* (step 2).
 
 **Prices look wrong with Chrome's page translation on.** Translation is supported, but if a price is misread, please open an issue with a screenshot.
@@ -161,12 +162,14 @@ Built with React, TypeScript, Tailwind CSS, Vite and [`@crxjs/vite-plugin`](http
 | `src/sites.ts` | Supported sites and their listing URL patterns |
 | `src/AlternativeWidget.tsx` | The box shown on the page |
 | `src/popup.tsx`, `src/settings.ts` | Settings popup and stored settings |
+| `src/regions.ts` | Finds the town, okres and kraj a listing is in |
+| `src/municipalities.ts` | All Czech municipalities by okres, generated by `scripts/build-municipalities.mjs` |
 | `src/prague-*.ts` | Prague's 112 neighbourhoods and which districts (Praha 1–10) they belong to |
 
-**Adding a site:** add it to `HOST_SITES` in `src/sites.ts` and its domain to `content_scripts.matches` in `manifest.json`. To also fetch similar flats from it, add a search URL in `searchUrls()` and a parser in `src/sources.ts`, plus the domain in `host_permissions`. Check the site's `robots.txt` first.
+**Adding a site:** add it to `HOST_SITES` in `src/sites.ts` and its domain to `content_scripts.matches` in `manifest.json`. To also fetch similar flats from it, add its areas and search URL (`pragueAreas()`, `regionalAreas()`, `searchUrls()`) and a parser in `src/sources.ts`, plus the domain in `host_permissions`. Check the site's `robots.txt` first.
 
 ## Credits
 
-Neighbourhood and district data is based on Czech Wikipedia ([Seznam katastrálních území v Praze](https://cs.wikipedia.org/wiki/Seznam_katastr%C3%A1ln%C3%ADch_%C3%BAzem%C3%AD_v_Praze), [Administrativní dělení Prahy](https://cs.wikipedia.org/wiki/Administrativn%C3%AD_d%C4%9Blen%C3%AD_Prahy)), CC BY-SA 4.0.
+Neighbourhood and district data is based on Czech Wikipedia ([Seznam katastrálních území v Praze](https://cs.wikipedia.org/wiki/Seznam_katastr%C3%A1ln%C3%ADch_%C3%BAzem%C3%AD_v_Praze), [Administrativní dělení Prahy](https://cs.wikipedia.org/wiki/Administrativn%C3%AD_d%C4%9Blen%C3%AD_Prahy)), CC BY-SA 4.0. The list of municipalities comes from [Wikidata](https://www.wikidata.org/) (CC0).
 
 Listings belong to the sites they're published on; the extension only links to them.

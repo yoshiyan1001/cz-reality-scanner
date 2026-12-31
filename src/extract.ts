@@ -1,3 +1,4 @@
+import { PRAGUE, isPrague, placeFromSlug, placeFromText, type Place } from "./regions";
 import { hostSite } from "./sites";
 import {
   AREA,
@@ -7,6 +8,8 @@ import {
   neighborhoodFromSlug,
   neighborhoodFromText,
   parsePrice,
+  partOfTown,
+  slug,
   spacedText,
 } from "./text";
 import type { FlatInfo, OfferType } from "./types";
@@ -35,6 +38,25 @@ function offerTypeOf(text: string): OfferType | null {
 }
 
 /**
+ * The municipality of the open listing. `address` is the text most likely to name it; the
+ * whole block includes the description, which may praise the commute to another city.
+ */
+function findPlace(path: string, address: string, block: string): Place | null {
+  // Sreality: /detail/pronajem/byt/2+kk/brno-zabovresky-lucni/123
+  const srealitySlug = path.match(/^\/detail\/(?:pronajem|prodej)\/byt\/[^/]+\/([^/]+)/)?.[1];
+  const fromSlug = srealitySlug ? placeFromSlug(srealitySlug, address) : null;
+  if (fromSlug) return fromSlug;
+
+  const place = placeFromText(address);
+  const pathSlug = `-${slug(path)}-`;
+  const pragueInPath = /-(praha|prague)-(?!vychod|zapad)/.test(pathSlug);
+  // "Libeň" alone is also a village; the URL tells when it's the Prague one.
+  if (place && (!pragueInPath || pathSlug.includes(`-${slug(place.town)}-`))) return place;
+  if (pragueInPath) return PRAGUE;
+  return placeFromText(block.slice(0, 600)) ?? (/praha(?!-)|prague/i.test(block) ? PRAGUE : null);
+}
+
+/**
  * Read the open listing from any supported site. The URL usually carries offer type,
  * layout and neighborhood (and survives Chrome's page translation); price, area and
  * district come from the visible heading text, in Czech, English or translated form.
@@ -58,7 +80,12 @@ export function extractFlat(location: Location, doc: Document): FlatInfo | null 
   const layout = findLayout(h1Text) ?? findLayout(pageTitle) ?? findLayout(path);
   if (!offerType || !layout) return null;
 
-  const locality = heading.match(LOCALITY);
+  // Addresses sit between the heading and the price.
+  const address = `${block.split(PRICE)[0]} \n ${pageTitle}`;
+  const place = findPlace(path, address, block);
+  if (!place) return null;
+  const inPrague = isPrague(place);
+  const locality = inPrague ? heading.match(LOCALITY) : null;
   const area = heading.match(AREA);
 
   return {
@@ -66,12 +93,14 @@ export function extractFlat(location: Location, doc: Document): FlatInfo | null 
     url: location.href.split("#")[0],
     offerType,
     layout,
-    inPrague: /praha|prague/i.test(`${path} ${heading}`),
+    place,
     // The price next to the heading first: page-wide selectors can hit other flats
     // (e.g. Sreality's "similar ads" also use .norm-price).
     priceCzk: parsePrice(block) ?? parsePrice(doc.querySelector(".norm-price")?.textContent) ?? parsePrice(pageTitle),
     areaM2: area ? Number(area[1]) : null,
     district: locality?.[1] ? `Praha ${locality[1]}` : null,
-    neighborhood: neighborhoodFromSlug(path) ?? neighborhoodFromText(heading),
+    neighborhood: inPrague
+      ? (neighborhoodFromSlug(path) ?? neighborhoodFromText(heading))
+      : partOfTown(address, place.town),
   };
 }

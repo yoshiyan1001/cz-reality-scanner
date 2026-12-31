@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import catIcon from "../public/icons/icon-48.png?inline";
 import { filtersFor, hasRange, type Filters, type Settings } from "./settings";
+import { isPrague } from "./regions";
 import { SOURCE_LABELS } from "./sites";
-import { findSimilar, parsePage } from "./sources";
+import { findSimilar, inSameTown, parsePage } from "./sources";
 import type {
   Alternative,
   FindAlternativesRequest,
@@ -199,7 +200,11 @@ export function AlternativeWidget({ flat, settings }: { flat: FlatInfo; settings
   }
 
   const { similar, failed } = state;
-  const area = flat.neighborhood ?? flat.district ?? "Prague";
+  const area = isPrague(flat.place)
+    ? (flat.neighborhood ?? flat.district ?? "Prague")
+    : flat.place.okres && !similar.every((a) => inSameTown(a, flat))
+      ? `okres ${flat.place.okres}`
+      : flat.place.town;
   const filterText = describeFilters(filters);
 
   return (
